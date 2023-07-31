@@ -2,60 +2,24 @@ package pkg
 
 import (
 	"fmt"
-	"os"
+	"net"
 )
 
-func broadcastConn(msg chan message, logfile *os.File) {
+func Broadcaster() {
 	for {
 		select {
-		case newMsg := <-msg:
-			logfile.WriteString(newMsg.text + "\n")
-			m.Lock()
-			for key, val := range users {
-				if key == newMsg.address {
+		case msg := <-messages:
+			OldMessages = append(OldMessages, msg.Text)
+			mu.Lock()
+			for _, client := range clients {
+				if msg.Address == client.Conn.RemoteAddr().String() {
 					continue
-				} else {
-					fmt.Println(key, "\n"+newMsg.text)
-					fmt.Fprint(key, newMsg.time+"["+val+"]")
 				}
+				fmt.Fprintf(client.Conn, "\n\033[1A\033[K"+msg.Text+CurrentTime()+"["+client.Name+"]")
 			}
-			m.Unlock()
-		case newMsg := <-connecting:
-			logfile.WriteString(newMsg.text + "\n")
-			m.Lock()
-			for key, val := range users {
-				if key == newMsg.address {
-					continue
-				} else {
-					fmt.Println(key, "\n"+newMsg.text)
-					fmt.Fprint(key, newMsg.time+"["+val+"]")
-				}
-			}
-			m.Unlock()
-		case newMsg := <-leaving:
-			logfile.WriteString(newMsg.text + "\n")
-			m.Lock()
-			for key, val := range users {
-				if key == newMsg.address {
-					continue
-				} else {
-					fmt.Println(key, "\n"+newMsg.text)
-					fmt.Fprint(key, newMsg.time+"["+val+"]")
-				}
-			}
-			m.Unlock()
+			mu.Unlock()
 		}
 	}
 }
 
-func iterateCounter(){
-	m.Lock()
-	counter++
-	m.Unlock()
-}
-
-func downCounter(){
-	m.Lock()
-	counter++
-	m.Unlock()
-}
+func GiveHistory(conn net.Conn)
