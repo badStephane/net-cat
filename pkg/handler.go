@@ -7,7 +7,6 @@ import (
 	"log"
 	"net"
 	"os"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -124,10 +123,14 @@ func IsVacantName(name string) bool {
 }
 
 func IsValidString(name string) bool {
+	// Remove trailing newline character, if present
 	name = strings.TrimSuffix(name, "\n")
-	remsg := regexp.MustCompile("^[\u0400-\u04FF-\u0020-\u007F]+$")
-	if !remsg.MatchString(name) {
-		return false
+
+	for _, ch := range name {
+		// Check if the character is within the allowed range
+		if !(ch >= '\u0400' && ch <= '\u04FF' || ch >= '\u0020' && ch <= '\u007F') {
+			return false
+		}
 	}
 	return true
 }

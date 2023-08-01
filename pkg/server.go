@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"strconv"
 )
 
 func RunServer(args []string) {
@@ -50,12 +49,20 @@ func RunServer(args []string) {
 }
 
 func portChecker(arg string) bool {
-	port, err := strconv.Atoi(arg)
-	if err != nil {
+	if len(arg) < 1 || len(arg) > 5 {
 		return false
 	}
-	if port < 1024 || port > 65535 {
-		return false
+
+	for _, ch := range arg {
+		if ch < '0' || ch > '9' {
+			return false
+		}
 	}
-	return true
+
+	port := 0
+	for i := 0; i < len(arg); i++ {
+		port = port*10 + int(arg[i]-'0')
+	}
+
+	return port >= 1024 && port <= 65535
 }
