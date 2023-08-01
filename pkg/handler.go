@@ -3,8 +3,14 @@ package pkg
 import (
 	"bufio"
 	"fmt"
+	"io"
+	"log"
 	"net"
+	"os"
+	"regexp"
+	"strings"
 	"sync"
+	"time"
 )
 
 var (
@@ -26,13 +32,104 @@ type message struct {
 	Address string
 }
 
-func getName(conn net.Conn, flag int) {
+func getName(conn net.Conn, flag int) string {
 	if flag == 1 {
 		fmt.Fprintf(conn, "\n[ENTER YOUR NAME]:")
 	}
 	namereader := bufio.NewReader(conn)
 	name, err := namereader.ReadString('\n')
+	if err != nil {
+		fmt.Println(err)
+		deleteUserWithoutName(conn)
+	}
+	name = strings.TrimSpace(name)
+	if !IsVacantName(name) {
+		_, err := fmt.Fprintf(conn, "That name is taken, try another")
+		if err != nil {
+			deleteUserWithoutName(conn)
+		}
+		return getName(conn, 1)
+	} else if !IsValidString(name) {
+		_, err := fmt.Fprintf(conn, "That name is invalid, try another")
+		if err != nil {
+			deleteUserWithoutName(conn)
+		}
+		return getName(conn, 1)
+	} else if len(name) > 10 {
+		_, err := fmt.Fprintf(conn, "That name is too long, try another")
+		if err != nil {
+			deleteUserWithoutName(conn)
+		}
+		return getName(conn, 1)
+	}
+	return name
 
+}
+
+func HandleConn(conn net.Conn) {
+	defer conn.Close()
+	content, err := os.OpenFile("./files/Welcome.txt", os.O_CREATE, 0o755)
+	if err != nil {
+		log.Println(err)
+	}
+	logo, err := io.ReadAll(content)
+	if err != nil {
+		log.Println(err)
+	}
+	_, err = fmt.Fprintf(conn, "Welcome to TCP-Chat!\n%s", logo)
+	if err != nil {
+		deleteUserWithoutName(conn)
+		return
+	}
+	_, err = fmt.Fprintf(conn, "\n[ENTER YOUR NAME]:")
+	if err != nil {
+		deleteUserWithoutName(conn)
+		return
+	}
+	name := getName(conn, 0)
+	GiveHistory(conn)
+
+	mu.Lock()
+	clients[conn.RemoteAddr().String()] = client{name, conn}
+	mu.Unlock()
+
+	messages <- NewMessage(name+" has joined our server", conn)
+	fmt.Fprintf(conn, CurrentTime()+"["+name+"]:")
+	input := bufio.NewScanner(conn)
+	for input.Scan() {
+		_, err = fmt.Fprint(conn, CurrentTime()+"["+name+"]:")
+		if err != nil {
+			deleteUser(name, conn)
+			return
+		}
+		mu.Lock()
+		if IsValidString(input.Text()) && IsValidTxt(input.Text()) {
+			messages <- NewMessage(CurrentTime()+"["+name+"]"+input.Text(), conn)
+		}
+		mu.Unlock()
+	}
+	deleteUser(name, conn)
+}
+
+func IsVacantName(name string) bool {
+	mu.Lock()
+	for _, client := range clients {
+		if strings.ToLower(name) == strings.ToLower(client.Name) {
+			mu.Unlock()
+			return false
+		}
+	}
+	mu.Unlock()
+	return true
+}
+
+func IsValidString(name string) bool {
+	name = strings.TrimSuffix(name, "\n")
+	remsg := regexp.MustCompile("^[\u0400-\u04FF-\u0020-\u007F]+$")
+	if !remsg.MatchString(name) {
+		return false
+	}
+	return true
 }
 
 func deleteUserWithoutName(conn net.Conn) {
@@ -50,10 +147,27 @@ func deleteUser(name string, conn net.Conn) {
 	mu.Unlock()
 }
 
+func IsValidTxt(text string) bool {
+	var count int
+	for _, v := range text {
+		if v == '\n' || v == ' ' || v == '\t' {
+			count++
+		}
+	}
+	if count == len(text) {
+		return false
+	}
+	return true
+}
+
 func NewMessage(text string, conn net.Conn) message {
 	addr := conn.RemoteAddr().String()
 	return message{
 		Text:    text,
 		Address: addr,
 	}
+}
+
+func CurrentTime() string {
+	return "[" + time.Now().Format("2006-01-02 15:04:05") + "]"
 }

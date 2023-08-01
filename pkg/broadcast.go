@@ -22,4 +22,10 @@ func Broadcaster() {
 	}
 }
 
-func GiveHistory(conn net.Conn)
+func GiveHistory(conn net.Conn) {
+	mu.Lock()
+	for _, msg := range OldMessages {
+		fmt.Fprintf(conn, msg+"\n")
+	}
+	mu.Unlock()
+}
