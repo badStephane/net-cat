@@ -75,9 +75,9 @@ func getName(conn net.Conn, flag int) string {
 func HandleConn(conn net.Conn) {
 	defer conn.Close()
 	// Log client connection
-	
+
 	// Log custom messages
-	
+
 	// Log client disconnection
 	content, err := os.OpenFile("./files/Welcome.txt", os.O_CREATE, 0o755)
 	if err != nil {
@@ -100,15 +100,14 @@ func HandleConn(conn net.Conn) {
 	name := getName(conn, 0)
 	log.Printf("Connection established with: %s", name)
 	GiveHistory(conn)
-	
+
 	mu.Lock()
 	clients[conn.RemoteAddr().String()] = client{name, conn}
 	mu.Unlock()
-	
+
 	messages <- NewMessage(name+" has joined our server", conn)
 	fmt.Fprintf(conn, CurrentTime()+"["+name+"]: ")
 	input := bufio.NewScanner(conn)
-	// log.Printf("Custom log message: %s",input)
 	for input.Scan() {
 		_, err = fmt.Fprint(conn, CurrentTime()+"["+name+"]: ")
 		if err != nil {
@@ -118,6 +117,9 @@ func HandleConn(conn net.Conn) {
 		mu.Lock()
 		if IsValidString(input.Text()) && IsValidTxt(input.Text()) {
 			messages <- NewMessage(CurrentTime()+"["+name+"]: "+input.Text(), conn)
+			msg := NewMessage(CurrentTime()+"["+name+"]: "+input.Text(), conn)
+			log.Printf("Custom log message: %s", msg)
+
 		}
 		mu.Unlock()
 	}
