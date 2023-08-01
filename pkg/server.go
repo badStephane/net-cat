@@ -21,10 +21,10 @@ func RunServer(args []string) {
 		}
 	}
 	if len(args) > 2 {
-		fmt.Println("[USAGE]: ./TCPChat $port")
+		fmt.Println("[USAGE]: go run . $port")
 		return
 	}
-	listener, err := net.Listen("tcp", "localhost "+port)
+	listener, err := net.Listen("tcp", "localhost:"+port)
 	if err != nil {
 		log.Fatal(err)
 	}

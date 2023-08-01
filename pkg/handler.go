@@ -94,10 +94,10 @@ func HandleConn(conn net.Conn) {
 	mu.Unlock()
 
 	messages <- NewMessage(name+" has joined our server", conn)
-	fmt.Fprintf(conn, CurrentTime()+"["+name+"]:")
+	fmt.Fprintf(conn, CurrentTime()+"["+name+"]: ")
 	input := bufio.NewScanner(conn)
 	for input.Scan() {
-		_, err = fmt.Fprint(conn, CurrentTime()+"["+name+"]:")
+		_, err = fmt.Fprint(conn, CurrentTime()+"["+name+"]: ")
 		if err != nil {
 			deleteUser(name, conn)
 			return

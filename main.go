@@ -1,7 +1,7 @@
 package main
 
 import (
-	"main/pkg"
+	"netcat/pkg"
 	"os"
 )
 
