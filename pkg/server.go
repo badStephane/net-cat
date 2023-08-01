@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"os"
 )
 
 func RunServer(args []string) {
@@ -23,12 +24,21 @@ func RunServer(args []string) {
 		fmt.Println("[USAGE]: go run . $port")
 		return
 	}
-	listener, err := net.Listen("tcp", "localhost:"+port)
+	listener, err := net.Listen("tcp", "localhost: "+port)
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Println("The server is runnin' on localhost:" + port)
+	log.Println("The server is runnin' on localhost: " + port)
 	defer listener.Close()
+	// Create a log file to save logs
+	logFile, err := os.Create("./files/server.log")
+	if err != nil {
+		log.Fatal("Failed to create log file:", err)
+	}
+	defer logFile.Close()
+
+	// Set the output of the log to the file
+	log.SetOutput(logFile)
 	go Broadcaster()
 
 	for {
@@ -37,7 +47,7 @@ func RunServer(args []string) {
 			log.Fatal(err)
 		}
 		mu.Lock()
-		if NumberOfClients > 9 {
+		if NumberOfClients > 10 {
 			fmt.Fprintf(conn, "Server is full, try again later")
 			conn.Close()
 		} else {

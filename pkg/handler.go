@@ -42,7 +42,14 @@ func getName(conn net.Conn, flag int) string {
 		deleteUserWithoutName(conn)
 	}
 	name = strings.TrimSpace(name)
-	if !IsVacantName(name) {
+	if len(name) == 0 {
+		_, err := fmt.Fprintf(conn, "That name is invalid, try another")
+		if err != nil {
+			deleteUserWithoutName(conn)
+		}
+		return getName(conn, 1)
+	}
+	if !IsDispoName(name) {
 		_, err := fmt.Fprintf(conn, "That name is taken, try another")
 		if err != nil {
 			deleteUserWithoutName(conn)
@@ -67,6 +74,11 @@ func getName(conn net.Conn, flag int) string {
 
 func HandleConn(conn net.Conn) {
 	defer conn.Close()
+	// Log client connection
+	
+	// Log custom messages
+	
+	// Log client disconnection
 	content, err := os.OpenFile("./files/Welcome.txt", os.O_CREATE, 0o755)
 	if err != nil {
 		log.Println(err)
@@ -86,15 +98,17 @@ func HandleConn(conn net.Conn) {
 		return
 	}
 	name := getName(conn, 0)
+	log.Printf("Connection established with: %s", name)
 	GiveHistory(conn)
-
+	
 	mu.Lock()
 	clients[conn.RemoteAddr().String()] = client{name, conn}
 	mu.Unlock()
-
+	
 	messages <- NewMessage(name+" has joined our server", conn)
 	fmt.Fprintf(conn, CurrentTime()+"["+name+"]: ")
 	input := bufio.NewScanner(conn)
+	// log.Printf("Custom log message: %s",input)
 	for input.Scan() {
 		_, err = fmt.Fprint(conn, CurrentTime()+"["+name+"]: ")
 		if err != nil {
@@ -103,14 +117,14 @@ func HandleConn(conn net.Conn) {
 		}
 		mu.Lock()
 		if IsValidString(input.Text()) && IsValidTxt(input.Text()) {
-			messages <- NewMessage(CurrentTime()+"["+name+"]"+input.Text(), conn)
+			messages <- NewMessage(CurrentTime()+"["+name+"]: "+input.Text(), conn)
 		}
 		mu.Unlock()
 	}
 	deleteUser(name, conn)
 }
 
-func IsVacantName(name string) bool {
+func IsDispoName(name string) bool {
 	mu.Lock()
 	for _, client := range clients {
 		if strings.ToLower(name) == strings.ToLower(client.Name) {
@@ -144,6 +158,7 @@ func deleteUserWithoutName(conn net.Conn) {
 
 func deleteUser(name string, conn net.Conn) {
 	messages <- NewMessage(name+" left our server", conn)
+	log.Printf("Connection closed with: %s", name)
 	mu.Lock()
 	NumberOfClients--
 	delete(clients, conn.RemoteAddr().String())
