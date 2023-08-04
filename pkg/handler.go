@@ -105,7 +105,7 @@ func HandleConn(conn net.Conn) {
 	clients[conn.RemoteAddr().String()] = client{name, conn}
 	mu.Unlock()
 
-	messages <- NewMessage(name+" has joined our server", conn)
+	messages <- NewMessage(name+" has joined our server...", conn)
 	fmt.Fprintf(conn, CurrentTime()+"["+name+"]: ")
 	input := bufio.NewScanner(conn)
 	for input.Scan() {
@@ -115,7 +115,9 @@ func HandleConn(conn net.Conn) {
 			return
 		}
 		mu.Lock()
-		if IsValidString(input.Text()) && IsValidTxt(input.Text()) {
+		txt := input.Text()
+		txt = strings.TrimSpace(txt)
+		if IsValidString(txt) && IsValidTxt(txt) {
 			messages <- NewMessage(CurrentTime()+"["+name+"]: "+input.Text(), conn)
 			msg := NewMessage(CurrentTime()+"["+name+"]: "+input.Text(), conn)
 			log.Printf("Custom log message: %s", msg)
@@ -159,7 +161,7 @@ func deleteUserWithoutName(conn net.Conn) {
 }
 
 func deleteUser(name string, conn net.Conn) {
-	messages <- NewMessage(name+" left our server", conn)
+	messages <- NewMessage(name+" left our server...", conn)
 	log.Printf("Connection closed with: %s", name)
 	mu.Lock()
 	NumberOfClients--
