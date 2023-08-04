@@ -7,8 +7,9 @@ import (
 	"os"
 )
 
+var port string
+
 func RunServer(args []string) {
-	var port string
 	if len(args) == 1 {
 		port = "8989"
 	}
