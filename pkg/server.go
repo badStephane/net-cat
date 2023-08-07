@@ -25,7 +25,7 @@ func RunServer(args []string) {
 		fmt.Println("[USAGE]: go run . $port")
 		return
 	}
-	listener, err := net.Listen("tcp", "localhost: "+port)
+	listener, err := net.Listen("tcp", "localhost:"+port)
 	if err != nil {
 		log.Fatal(err)
 	}
