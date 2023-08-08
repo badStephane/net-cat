@@ -15,7 +15,7 @@ func Broadcaster() {
 				if msg.Address == client.Conn.RemoteAddr().String() {
 					continue
 				}
-				fmt.Fprintf(client.Conn, "\n\033[1A\033[K"+msg.Text+"\n"+CurrentTime()+"["+client.Name+"]: ")
+				fmt.Fprintf(client.Conn, "\n"+msg.Text+"\n"+CurrentTime()+"["+client.Name+"]: ")
 			}
 			mu.Unlock()
 		}
