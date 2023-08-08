@@ -78,11 +78,7 @@ func getName(conn net.Conn, flag int) string {
 
 func HandleConn(conn net.Conn) {
 	defer conn.Close()
-	// Log client connection
 
-	// Log custom messages
-
-	// Log client disconnection
 	content, err := os.OpenFile("./files/Welcome.txt", os.O_CREATE, 0o755)
 	if err != nil {
 		log.Println(err)
@@ -102,6 +98,7 @@ func HandleConn(conn net.Conn) {
 		return
 	}
 	name := getName(conn, 0)
+	// Log client connection
 	log.Printf("Connection established with: %s", name)
 	GiveHistory(conn)
 
@@ -124,6 +121,7 @@ func HandleConn(conn net.Conn) {
 		if IsValidString(txt) && IsValidTxt(txt) {
 			messages <- NewMessage(CurrentTime()+"["+name+"]: "+input.Text(), conn)
 			msg := NewMessage(CurrentTime()+"["+name+"]: "+input.Text(), conn)
+			// Log custom messages
 			log.Printf("Custom log message: %s", msg)
 
 		}
@@ -166,6 +164,7 @@ func deleteUserWithoutName(conn net.Conn) {
 
 func deleteUser(name string, conn net.Conn) {
 	messages <- NewMessage(name+" left our server...", conn)
+	// Log client disconnection
 	log.Printf("Connection closed with: %s", name)
 	mu.Lock()
 	NumberOfClients--
