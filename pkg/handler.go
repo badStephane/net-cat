@@ -61,7 +61,7 @@ func getName(conn net.Conn, flag int) string {
 			deleteUserWithoutName(conn)
 		}
 		return getName(conn, 1)
-	} else if len(name) > 10 {
+	} else if len(name) > 25 {
 		_, err := fmt.Fprintf(conn, "That name is too long, try another")
 		if err != nil {
 			deleteUserWithoutName(conn)
