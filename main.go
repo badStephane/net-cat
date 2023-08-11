@@ -1,7 +1,7 @@
 package main
 
 import (
-	"netcat/pkg"
+	"TCPChat/pkg"
 	"os"
 )
 
